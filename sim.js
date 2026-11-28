@@ -1,21 +1,21 @@
 // Pure game logic (no rendering). Deterministic given seed. 60 Hz fixed step.
 export const W=480,H=320,DT=1/60;
 export const PF={x0:10,y0:18,x1:W-10,y1:H-18}; // playfield: HUD bands above/below, margin left/right
-export const P={speed:90,dashSpeed:300,dashTime:0.15,dashCd:0.9,pr:4,er:5,hitFreeze:3,dashKills:true};
+export const P={speed:90,dashSpeed:300,dashTime:0.15,dashCd:0.9,pr:4,er:5,hitFreeze:3,dashKills:true,dashBuf:0.1};
 export function mkRng(s){let a=s>>>0;return ()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296;};}
 // Difficulty ramp (starting values, NOT validated with players): phase 1 0-20s drifters only; phase 2 20-45s + streakers; phase 3 45s+ faster, denser.
 export const GUARD=false; // experimental shielded enemy: kept in ../proto-dash-guard, off in the candidate
 export const RAMP=[{t:0,spawn:1.2,speed:38,streak:0},{t:20,spawn:0.9,speed:48,streak:6},{t:45,spawn:0.55,speed:62,streak:3.5}];
 export const phase=t=>{let r=RAMP[0];for(const x of RAMP)if(t>=x.t)r=x;return r;};
-export function init(seed){return{rnd:mkRng(seed),t:0,p:{x:W/2,y:H/2,fx:1,fy:0,dash:0,cd:0,dx:0,dy:0},e:[],spawnT:0.5,streakT:20,guardT:45,bonus:0,kills:0,combo:0,alive:true,freeze:0,events:[]};}
+export function init(seed){return{rnd:mkRng(seed),t:0,p:{x:W/2,y:H/2,fx:1,fy:0,dash:0,cd:0,dx:0,dy:0,buf:0},e:[],spawnT:0.5,streakT:20,guardT:45,bonus:0,kills:0,combo:0,alive:true,freeze:0,events:[]};}
 export function step(s,inp){ // inp {mx,my,dash}
   s.events.length=0;
   if(!s.alive)return;
-  if(s.freeze>0){s.freeze--;return;}
+  if(inp.dash)s.p.buf=P.dashBuf;if(s.freeze>0){s.freeze--;return;}
   const p=s.p;s.t+=DT;
   let mx=inp.mx||0,my=inp.my||0;const m=Math.hypot(mx,my);if(m>0){mx/=m;my/=m;p.fx=mx;p.fy=my;}
   p.cd=Math.max(0,p.cd-DT);p.inv=Math.max(0,(p.inv||0)-DT);
-  if(inp.dash&&p.cd<=0&&p.dash<=0){p.dash=P.dashTime;p.cd=P.dashCd;p.dx=p.fx;p.dy=p.fy;s.events.push('dash');}
+  if(p.buf>0&&p.cd<=0&&p.dash<=0){p.buf=0;p.dash=P.dashTime;p.cd=P.dashCd;p.dx=p.fx;p.dy=p.fy;s.events.push('dash');}p.buf=Math.max(0,p.buf-DT);
   if(p.dash>0){p.x+=p.dx*P.dashSpeed*DT;p.y+=p.dy*P.dashSpeed*DT;p.dash-=DT;}
   else{p.x+=mx*P.speed*DT;p.y+=my*P.speed*DT;}
   p.x=Math.max(PF.x0+4,Math.min(PF.x1-4,p.x));p.y=Math.max(PF.y0+5,Math.min(PF.y1-5,p.y));
