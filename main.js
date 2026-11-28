@@ -1,4 +1,4 @@
-import Phaser from 'phaser';
+if(this.paused){this.acc=0;this.dashPress=false;this.s.p.buf=0;import Phaser from 'phaser';
 import {init,step,score,W,H,DT,PF} from './sim.js';
 const COL={bg:0x0b0716,pl:0xe8e0ff,plD:0x8f7fd0,plR:0x7a6fb0,en:0x7a2238,enH:0xb0405a,eye:0xff5a5a,cd:0xffe08a,tr:0x4b3d6e,wall:0x4b3d6e,txt:'#ffe08a',dim:'#8f7fd0'};
 const FONT={fontFamily:'monospace',resolution:1};
