@@ -14,7 +14,7 @@ A tiny arcade survival game for the browser. Horned drifters home in on you. Das
 - Best score is stored in your browser (localStorage). No network, no accounts, no data leaves the page.
 
 ## Play
-Play online: https://maficonstruct.github.io/dashthrough/ (GitHub Pages, built from this repo by the workflow in `.github/workflows/pages.yml`). The itch.io page is linked from the profile https://maficonstruct.itch.io/ .
+Play online: https://maficonstruct.github.io/dashthrough/ (GitHub Pages, built from this repo by the workflow in `.github/workflows/pages.yml`). The itch.io page is https://maficonstruct.itch.io/dashthrough .
 Locally: `npm install && npm run build`, then serve this folder with any static server and open `index.html`.
 
 ## Build
