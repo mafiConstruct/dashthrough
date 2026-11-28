@@ -1,1 +1,11 @@
-{"name":"dashthrough","version":"0.1.0","private":true,"scripts":{"build":"esbuild main.js --bundle --minify --outfile=dash.js --format=iife"},"dependencies":{"phaser":"4.2.1"},"devDependencies":{"esbuild":"*"}}
+{
+  "name": "dashthrough",
+  "version": "0.1.0",
+  "description": "A tiny arcade survival game for the browser. Dash through the swarm.",
+  "license": "MIT",
+  "scripts": {
+    "build": "esbuild main.js --bundle --minify --outfile=dash.js --format=iife"
+  },
+  "dependencies": { "phaser": "4.2.1" },
+  "devDependencies": { "esbuild": "^0.28.2" }
+}
