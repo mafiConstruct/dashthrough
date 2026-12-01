@@ -12,25 +12,51 @@ const snd={ctx:null,muted:false,
  ready(){this.tone(1200,0.04,'triangle',0.02);}};
 const best=()=>{try{return +localStorage.getItem('dashthrough_best')||0}catch(e){return 0}};
 const saveBest=v=>{try{localStorage.setItem('dashthrough_best',String(v))}catch(e){}};
+const drawBg=(g)=>{g.fillStyle(0x0b0716,1);g.fillRect(0,0,W,H);g.lineStyle(1,0x1a1332,1);for(let x=PF.x0;x<=PF.x1;x+=20)g.lineBetween(x,PF.y0,x,PF.y1);for(let y=PF.y0;y<=PF.y1;y+=20)g.lineBetween(PF.x0,y,PF.x1,y);
+ for(let i=0;i<7;i++){g.fillStyle(0x000000,0.16);g.fillRect(0,0,W,i*3+1);g.fillRect(0,H-i*3-1,W,i*3+1);g.fillRect(0,0,i*3+1,H);g.fillRect(W-i*3-1,0,i*3+1,H);}};
+const drawEn=(g,x,y,fr,A,dx)=>{g.fillStyle(COL.enH,A);g.fillRect(x-4,y-6,2,2);g.fillRect(x+3,y-6,2,2);g.fillStyle(COL.en,A);g.fillRect(x-4,y-4,9,8);g.fillRect(x-4+fr,y+4,2,1);g.fillRect(x+fr,y+4,2,1);g.fillRect(x+3-fr,y+4,2,1);g.fillStyle(COL.enH,A);g.fillRect(x-4,y-4,9,1);g.fillStyle(0x2a0a16,A);g.fillRect(x-3,y-3,3,1);g.fillRect(x+1,y-3,3,1);g.fillRect(x-2,y+1,5,1);g.fillStyle(COL.eye,A);g.fillRect(x-3+dx,y-2,2,2);g.fillRect(x+1+dx,y-2,2,2);};
+const drawHero=(g,hx,hy,rdy,dashing,ex)=>{if(dashing){g.fillStyle(0x0b0716,1);g.fillRect(hx-9,hy-5,19,11);g.fillStyle(0xffffff,1);g.fillRect(hx-8,hy-4,15,9);g.fillStyle(0x7fe8ff,1);g.fillRect(hx-1+ex*2,hy-1,3,3);return;}
+ g.fillStyle(0x0b0716,1);g.fillRect(hx-5,hy-8,11,15);g.fillStyle(rdy?COL.pl:COL.plR,1);g.fillRect(hx-4,hy-4,9,9);g.fillRect(hx-3,hy-5,7,1);g.fillStyle(COL.plD,1);g.fillRect(hx-4,hy+3,9,2);g.fillRect(hx-3,hy+5,3,1);g.fillRect(hx+1,hy+5,3,1);g.fillStyle(0x1a1030,1);g.fillRect(hx-3,hy-3,7,3);g.fillStyle(rdy?0x7fe8ff:0x4a5a80,1);g.fillRect(hx-2+ex,hy-3,2,2);g.fillRect(hx+1+ex,hy-3,2,2);g.fillStyle(COL.plD,1);g.fillRect(hx,hy-7,1,2);g.fillStyle(rdy?COL.cd:0x4b3d6e,1);g.fillRect(hx-1,hy-8,3,2);};
+const cap=(g,x,y,w,h)=>{g.fillStyle(0x07040f,1);g.fillRect(x,y+2,w,h);g.fillStyle(0x4b3d6e,1);g.fillRect(x,y,w,h);g.fillStyle(0x2a2142,1);g.fillRect(x+2,y+2,w-4,h-4);};
 class Title extends Phaser.Scene{
- create(){const t=this.add;t.text(W/2,70,'DASHTHROUGH',{...FONT,fontSize:'28px',color:COL.txt}).setOrigin(.5);
-  t.text(W/2,104,'dash through the swarm',{...FONT,fontSize:'10px',color:COL.dim}).setOrigin(.5);
-  t.text(W/2,160,'arrows / WASD  move\nSPACE / Z      dash (cannot be hurt while dashing)\ndash INTO drifters to destroy them',{...FONT,fontSize:'10px',color:'#e8e0ff',align:'left',lineSpacing:4}).setOrigin(.5);
-  t.text(W/2,222,'best '+best(),{...FONT,fontSize:'10px',color:COL.dim}).setOrigin(.5);
-  this.go=t.text(W/2,262,'press SPACE to start',{...FONT,fontSize:'12px',color:COL.txt}).setOrigin(.5);
-  t.text(W/2,H-12,'M mute   (sound is synthesized)',{...FONT,fontSize:'8px',color:COL.dim}).setOrigin(.5);
+ create(){const t=this.add;this.bg=t.graphics();drawBg(this.bg);this.g=t.graphics();
+  t.text(W/2,40,'DASHTHROUGH',{...FONT,fontSize:'28px',color:COL.txt}).setOrigin(.5);
+  t.text(W/2,70,'dash through the swarm',{...FONT,fontSize:'10px',color:COL.dim}).setOrigin(.5);
+  const L=(x,y,s,c)=>t.text(x,y,s,{...FONT,fontSize:'8px',color:c||'#e8e0ff'}).setOrigin(.5);
+  this.caps=[[110,218,'W'],[92,236,'A'],[110,236,'S'],[128,236,'D']];
+  for(const c of this.caps)L(c[0]+8,c[1]+8,c[2]);
+  L(110,266,'move','#e8e0ff');
+  L(250,236,'SPACE','#ffe08a');L(250,266,'dash: you cannot be hurt','#e8e0ff');
+  L(390,266,'dash INTO them: destroyed','#ff9aa8');
+  this.go=t.text(W/2,294,'press SPACE to start',{...FONT,fontSize:'12px',color:COL.txt}).setOrigin(.5);
+  t.text(W-8,8,'best '+best(),{...FONT,fontSize:'8px',color:COL.dim}).setOrigin(1,0);
+  t.text(8,H-10,'M mute (sound is synthesized)',{...FONT,fontSize:'8px',color:COL.dim}).setOrigin(0,.5);
   const go=()=>{snd.init();this.scene.start('play');};const kb=this.input.keyboard;kb.on('keydown-SPACE',go);kb.on('keydown-Z',go);kb.addKey('M').on('down',()=>{snd.init();snd.muted=!snd.muted;});window.__title=this;}
  update(t){this.go.setAlpha(Math.floor(t/500)%2?0.35:1);
-  }
+  const g=this.g,R=Math.round;g.clear();
+  for(const c of this.caps)cap(g,c[0],c[1],16,16);cap(g,222,228,56,16);
+  g.fillStyle(0x2a2142,1);g.fillRect(366,222,48,22);g.fillStyle(COL.en,1);g.fillRect(372,228,9,8);g.fillStyle(0xffffff,1);g.fillRect(392,228,14,8);
+  const p=t%3600,X0=60,X1=420,ys=118;let hx=X0;
+  const ds=1000,dd=260;
+  if(p>=ds&&p<ds+dd)hx=X0+(p-ds)/dd*(X1-X0);else if(p>=ds+dd&&p<2800)hx=X1;else if(p>=2800)hx=X1-(p-2800)/800*(X1-X0);
+  const dashing=p>=ds&&p<ds+dd,fr=((t/200)|0)%2;
+  if(dashing){for(let k=1;k<9;k++){g.fillStyle(COL.tr,1-k/9);g.fillRect(R(hx-k*9)-3,ys-3,6,6);}}
+  const xs=[130,200,270,340];
+  xs.forEach((x,i)=>{const hit=p>=ds&&hx>=x&&p<2800,bob=Math.sin(t/300+i)*3;
+   if(p>=2800&&!hit){drawEn(g,x,R(ys+bob),fr,Math.min(1,(p-2800)/800),1);return;}
+   if(!hit){drawEn(g,x,R(ys+bob),fr,1,1);return;}
+   const age=(p-(ds+(x-X0)/(X1-X0)*dd));if(age<420){const r=R(age/420*14)+3;g.lineStyle(1,0xffe08a,1-age/420);g.strokeRect(x-r,ys-r,2*r,2*r);}});
+  drawHero(g,R(hx),ys,!(p>=ds+dd&&p<2000),dashing,1);
+ }
 }
 class Play extends Phaser.Scene{
  constructor(){super('play');}
  create(){const qs=new URLSearchParams(location.search);this.s=init(qs.get('seed')?+qs.get('seed'):(Math.random()*1e9)|0);
   this.bursts=[];this.trail=[];this.acc=0;this.deadT=0;this.wasReady=true;this.best=best();this.saved=false;
-  this.g=this.add.graphics();
+  this.bgl=this.add.graphics().setDepth(-5);drawBg(this.bgl);this.g=this.add.graphics();
   this.k=this.input.keyboard.addKeys({l:'LEFT',r:'RIGHT',u:'UP',d:'DOWN',a:'A',dd:'D',w:'W',s:'S'});const kb=this.input.keyboard;const act=()=>{if(this.s.alive){this.dashPress=true;}else if(this.deadT>0.6){this.scene.restart();}};kb.on('keydown-SPACE',act);kb.on('keydown-Z',act);kb.addKey('R').on('down',()=>this.scene.restart());kb.addKey('P').on('down',()=>{if(this.s.alive)this.paused=!this.paused;});kb.on('keydown-M',()=>{snd.muted=!snd.muted;});
-  this.lbl=this.add.text(74,H-13,'DASH',{...FONT,fontSize:'8px',color:COL.dim});
-  this.hud=this.add.text(10,3,'',{...FONT,fontSize:'10px',color:COL.txt});
+  this.lbl=this.add.text(76,H-13,'DASH',{...FONT,fontSize:'8px',color:COL.dim});
+  this.hud=this.add.text(10,3,'',{...FONT,fontSize:'10px',color:COL.txt});this.hudC=this.add.text(W/2,2,'',{...FONT,fontSize:'14px',color:'#ffffff'}).setOrigin(.5,0);this.hudR=this.add.text(W-10,3,'',{...FONT,fontSize:'10px',color:COL.dim}).setOrigin(1,0);this.hint=this.add.text(W-10,H-13,'P pause   M mute',{...FONT,fontSize:'8px',color:COL.dim}).setOrigin(1,0);
   this.msg=this.add.text(W/2,H-52,'',{...FONT,fontSize:'12px',color:COL.txt,align:'center'}).setOrigin(.5);
   this.dashPress=false;this.paused=false;window.__g=this;}
  update(t,dt){const k=this.k,s=this.s;
@@ -81,8 +107,8 @@ class Play extends Phaser.Scene{
    g.fillStyle(COL.plD,1);g.fillRect(hx,hy-7,1,2);g.fillStyle(rdy2?COL.cd:0x4b3d6e,1);g.fillRect(hx-1,hy-8,3,2);} // antenna lamp: lit = dash ready
   if(!s.alive&&s.cause){const c=s.cause;g.lineStyle(1,0xff5a5a,1);g.strokeRect(R(c.ex)-8,R(c.ey)-8,16,16);
    g.lineStyle(1,0xffffff,1);g.strokeRect(hx-7,hy-8,15,17);} // hero marker too, so it stays findable at edges
-  const f=1-Math.min(1,p.cd/0.9);g.fillStyle(0x2a2142,1);g.fillRect(10,H-8,60,4);g.fillStyle(f>=1?COL.cd:COL.plD,1);g.fillRect(10,H-8,R(60*f),4);this.lbl.setColor(f>=1?COL.txt:COL.dim);
-  this.hud.setText(`TIME ${Math.floor(s.t)}  KILLS ${s.kills}  SCORE ${score(s)}  BEST ${this.best}${snd.muted?'  MUTED':''}  P pause`);
+  const f=1-Math.min(1,p.cd/0.9);g.fillStyle(0x2a2142,1);g.fillRect(10,H-8,60,4);g.fillStyle(f>=1?COL.cd:COL.plD,1);g.fillRect(10,H-8,R(60*f),4);this.lbl.setColor(f>=1?COL.txt:COL.dim);this.lbl.setText(f>=1?'DASH READY':'DASH');g.lineStyle(1,COL.wall,1);g.strokeRect(9,H-9,62,6);
+  this.hud.setText(`TIME ${Math.floor(s.t)}   KILLS ${s.kills}`);this.hudC.setText(`${score(s)}`);this.hudR.setText(`BEST ${this.best}${snd.muted?'  MUTED':''}`);
   this.msg.setPadding(4,2,4,2);this.msg.setBackgroundColor(s.alive?null:'#0b0716');
   this.msg.setText(s.alive?(s.t<4?'move: arrows/WASD   dash: SPACE/Z\ndash THROUGH them (you cant be hurt mid-dash)':''):`caught. dash: ${s.cause&&s.cause.ready?'was ready':'was recharging ('+s.cause.cd.toFixed(1)+'s)'}\nscore ${score(s)}   SPACE or R to restart`);}
 }
