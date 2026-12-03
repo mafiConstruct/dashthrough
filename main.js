@@ -1,7 +1,6 @@
 import Phaser from 'phaser';
 import {init,step,score,W,H,DT,PF} from './sim.js';
 // Keep Space and arrows from scrolling the page when the game is embedded (itch.io)
-addEventListener('keydown',e=>{if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault();});
 window.addEventListener('mousedown',()=>window.focus());
 const COL={bg:0x0b0716,pl:0xe8e0ff,plD:0x8f7fd0,plR:0x7a6fb0,en:0x7a2238,enH:0xb0405a,eye:0xff5a5a,cd:0xffe08a,tr:0x4b3d6e,wall:0x4b3d6e,txt:'#ffe08a',dim:'#8f7fd0'};
 const FONT={fontFamily:'monospace',resolution:1};
@@ -34,8 +33,8 @@ class Title extends Phaser.Scene{
   this.go=t.text(W/2,294,'press SPACE to start',{...FONT,fontSize:'12px',color:COL.txt}).setOrigin(.5);
   t.text(W-8,8,'best '+best(),{...FONT,fontSize:'8px',color:COL.dim}).setOrigin(1,0);
   t.text(8,H-10,'M mute (sound is synthesized)',{...FONT,fontSize:'8px',color:COL.dim}).setOrigin(0,.5);
-  const go=()=>{snd.init();this.scene.start('play');};const kb=this.input.keyboard;kb.on('keydown-SPACE',go);kb.on('keydown-Z',go);kb.addKey('M').on('down',()=>{snd.init();snd.muted=!snd.muted;});window.__title=this;}
- update(t){this.go.setAlpha(Math.floor(t/500)%2?0.35:1);
+  this.keys=this.input.keyboard.addKeys({space:'SPACE',z:'Z',m:'M'});this.input.keyboard.addCapture('SPACE,UP,DOWN,LEFT,RIGHT');window.__title=this;}
+ update(t){const J=Phaser.Input.Keyboard.JustDown;if(J(this.keys.space)||J(this.keys.z)){snd.init();this.scene.start('play');return;}if(J(this.keys.m)){snd.init();snd.muted=!snd.muted;}this.go.setAlpha(Math.floor(t/500)%2?0.35:1);
   const g=this.g,R=Math.round;g.clear();
   for(const c of this.caps)cap(g,c[0],c[1],16,16);cap(g,222,228,56,16);
   g.fillStyle(0x2a2142,1);g.fillRect(366,222,48,22);g.fillStyle(COL.en,1);g.fillRect(372,228,9,8);g.fillStyle(0xffffff,1);g.fillRect(392,228,14,8);
@@ -57,12 +56,16 @@ class Play extends Phaser.Scene{
  create(){const qs=new URLSearchParams(location.search);this.s=init(qs.get('seed')?+qs.get('seed'):(Math.random()*1e9)|0);
   this.bursts=[];this.trail=[];this.acc=0;this.deadT=0;this.wasReady=true;this.best=best();this.saved=false;
   this.bgl=this.add.graphics().setDepth(-5);drawBg(this.bgl);this.g=this.add.graphics();
-  this.k=this.input.keyboard.addKeys({l:'LEFT',r:'RIGHT',u:'UP',d:'DOWN',a:'A',dd:'D',w:'W',s:'S'});const kb=this.input.keyboard;const act=()=>{if(this.s.alive){this.dashPress=true;}else if(this.deadT>0.6){this.scene.restart();}};kb.on('keydown-SPACE',act);kb.on('keydown-Z',act);kb.addKey('R').on('down',()=>this.scene.restart());kb.addKey('P').on('down',()=>{if(this.s.alive)this.paused=!this.paused;});kb.on('keydown-M',()=>{snd.muted=!snd.muted;});
+  this.k=this.input.keyboard.addKeys({l:'LEFT',r:'RIGHT',u:'UP',d:'DOWN',a:'A',dd:'D',w:'W',s:'S',space:'SPACE',z:'Z',rr:'R',p:'P',m:'M'});this.input.keyboard.addCapture('SPACE,UP,DOWN,LEFT,RIGHT');
   this.lbl=this.add.text(76,H-13,'DASH',{...FONT,fontSize:'8px',color:COL.dim});
   this.hud=this.add.text(10,3,'',{...FONT,fontSize:'10px',color:COL.txt});this.hudC=this.add.text(W/2,2,'',{...FONT,fontSize:'14px',color:'#ffffff'}).setOrigin(.5,0);this.hudR=this.add.text(W-10,3,'',{...FONT,fontSize:'10px',color:COL.dim}).setOrigin(1,0);this.hint=this.add.text(W-10,H-13,'P pause   M mute',{...FONT,fontSize:'8px',color:COL.dim}).setOrigin(1,0);
   this.msg=this.add.text(W/2,H-52,'',{...FONT,fontSize:'12px',color:COL.txt,align:'center'}).setOrigin(.5);
   this.dashPress=false;this.paused=false;window.__g=this;}
- update(t,dt){const k=this.k,s=this.s;
+ update(t,dt){const k=this.k,s=this.s,J=Phaser.Input.Keyboard.JustDown;
+  if(J(k.m))snd.muted=!snd.muted;
+  if(J(k.p)&&s.alive)this.paused=!this.paused;
+  if(J(k.rr)){this.scene.restart();return;}
+  if(!this.paused&&(J(k.space)||J(k.z))){if(s.alive)this.dashPress=true;else if(this.deadT>0.6){this.scene.restart();return;}}
   if(this.paused){this.acc=0;this.dashPress=false;this.s.p.buf=0;this.msg.setText('paused   P to resume   M mute '+(snd.muted?'(muted)':'(sound on)'));this.msg.setBackgroundColor('#0b0716');this.msg.setPosition(W/2,H/2-70);return;}
   if(this.msg.y!==H-52){this.msg.setPosition(W/2,H-52);this.msg.setBackgroundColor(null);}
   this.acc+=Math.min(dt,100)/1000;
